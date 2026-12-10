@@ -6,6 +6,7 @@ import DishCard from "@components/DishCard/DishCard.astro";
 import OrderBar from "@components/OrderBar/OrderBar.astro";
 import VisitInfo from "@components/VisitInfo/VisitInfo.astro";
 import Reviews from "@components/Reviews/Reviews.astro";
+import DeliverySection from "@components/DeliverySection/DeliverySection.astro";
 import Faq from "@components/Faq/Faq.astro";
 import { BUSINESS } from "@data/client";
 import { FAVORITES, getDish, dishImage } from "@data/menu";
@@ -239,6 +240,8 @@ const orderWays = [
 			</li>
 		</ol>
 	</section>
+
+	<DeliverySection />
 
 	<Reviews />
 
