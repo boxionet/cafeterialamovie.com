@@ -21,7 +21,9 @@
 		"astro": "^7.3.8",
 		"astro-icon": "^1.2.0",
 		"autoprefixer": "^10.6.2",
-		"less": "^4.9.1"
+		"gsap": "3.12.5",
+		"less": "^4.9.1",
+		"three": "0.186.0"
 	},
 	"devDependencies": {
 		"prettier": "^3.9.10",
