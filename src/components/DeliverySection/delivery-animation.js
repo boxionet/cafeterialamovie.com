@@ -11,6 +11,10 @@
  *  2. One pause check in the render loop: the Astro wrapper sets
  *     window.__deliveryPaused when the section is off-screen or the tab
  *     is hidden (and pauses window.__tl alongside it).
+ *  3. The demo's controls (replay button + speed slider) are removed per
+ *     owner request; the timeline already auto-loops (repeat: -1,
+ *     repeatDelay: 0.35) at 1.0x, so it restarts by itself after the
+ *     end card.
  * Everything else below this header is the demo code as exported,
  * including its embedded logo data URI and window.__tl exposure.
  */
@@ -1639,6 +1643,7 @@ function initScene() {
     bellButton.position.z = -1.13;
     bellGlow.material.opacity = 0;
     gsap.set(dingBubble, { opacity: 0, scale: 0.4, rotate: -4 });
+    gsap.killTweensOf(bubble); /* standalone show/hide tweens must not outlive the loop reset */
     gsap.set(bubble, { opacity: 0, scale: 0.4, rotate: -4 });
     gsap.set(endcard, { opacity: 0 });
     gsap.killTweensOf(statusEl);
@@ -1993,17 +1998,8 @@ function initScene() {
   resetScene();
   window.__tl = tl;   /* exposed so the phases can be inspected */
 
-  /* ---------- controls ---------- */
-  document.getElementById("replay").addEventListener("click", function () {
-    tl.restart();
-  });
-  var speed = document.getElementById("speed");
-  var speedOut = document.getElementById("speedOut");
-  speed.addEventListener("input", function () {
-    var v = parseFloat(speed.value);
-    tl.timeScale(v);
-    speedOut.textContent = v.toFixed(1) + "×";
-  });
+  /* No controls on the site (owner request): the timeline auto-loops
+     via repeat: -1 above, restarting cleanly after the end card. */
   if (reduced) {
     tl.seek("atBike", false); /* composed still: rider at the motor, bag in hand, storefront lit */
     tl.pause();
