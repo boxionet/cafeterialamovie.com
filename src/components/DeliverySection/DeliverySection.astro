@@ -24,29 +24,41 @@ const waDelivery = `${BUSINESS.whatsapp}?text=${encodeURIComponent(
 		<strong>Mié–Dom · 6:30 PM – 12:30 AM</strong> — también puedes pasar a recogerlo.
 	</p>
 
-	<div
-		class="delivery-stage"
-		data-delivery-stage
-		role="img"
-		aria-label="Animación: el delivery sale de Cafetería La Movie en su motor, cruza el barrio y entrega tu pedido en la puerta de tu casa."
-	>
-		<div class="delivery-poster" data-delivery-poster aria-hidden="true">
-			<img src="/assets/logo.svg" alt="" width="220" height="183" loading="lazy" />
-			<span>¡Calientico y volando!</span>
-		</div>
-		<p class="delivery-status" data-delivery-status aria-hidden="true"></p>
-		<div class="delivery-bubble" data-delivery-bubble aria-hidden="true"></div>
-		<div class="delivery-endcard" data-delivery-endcard aria-hidden="true">
-			<img src="/assets/logo.svg" alt="" width="260" height="216" loading="lazy" />
-			<p class="delivery-endcard-title">
-				<span class="w">¡Calientico</span> <span class="y">y</span> <span class="r">volando!</span>
-			</p>
-			<p class="delivery-endcard-meta">Mié–Dom · 6:30 PM – 12:30 AM</p>
-			<p class="delivery-endcard-phone">WhatsApp {BUSINESS.phoneFormatted}</p>
-		</div>
-		<button type="button" class="delivery-replay" data-delivery-replay aria-label="Repetir animación">
-			<Icon name="fa6-solid:rotate-right" aria-hidden="true" /> Repetir
-		</button>
+	<!-- Animation stage + controls: markup ported verbatim from the approved
+	     demo (la-movie-delivery-option-5-la-galeria). Only change: end-card
+	     logo src points at /assets/logo.svg (same artwork; the demo's data
+	     URI only adds width/height attributes). -->
+	<div class="delivery-demo" data-delivery-demo>
+		<div class="stage-card">
+		    <div id="stage">
+		      <div class="bubble" id="bubble">¡Buen provecho!</div>
+		      <div class="bubble" id="dingBubble">¡Ding dong!</div>
+		      <div class="status" id="status"></div>
+		      <div class="fade" id="fade"></div>
+		      <div class="endcard" id="endcard">
+		        <span class="spark" style="left:16%;top:16%">✦</span>
+		        <span class="spark" style="left:82%;top:14%">✦</span>
+		        <span class="spark" style="left:10%;top:52%">✦</span>
+		        <span class="spark" style="left:88%;top:50%">✦</span>
+		        <span class="spark" style="left:24%;top:8%">✦</span>
+		        <span class="spark" style="left:72%;top:80%">✦</span>
+		        <span class="spark" style="left:18%;top:82%">✦</span>
+		        <span class="spark" style="left:64%;top:6%">✦</span>
+		        <img class="endlogo" id="endlogo" src="/assets/logo.svg" alt="Cafetería La Movie — La Movie del Sabor">
+		        <div class="end-big" id="endBig">¡Calientico <span class="yel">y</span> <span class="red">volando!</span></div>
+		        <div class="end-sub" id="endSub">Mié a dom · 6:30 PM – 12:30 AM</div>
+		        <div class="end-wa" id="endWa">Pide por WhatsApp · 829-275-5220</div>
+		      </div>
+		      <div class="err" id="err"></div>
+		    </div>
+		  </div>
+		<div class="controls">
+		    <button type="button" id="replay">Repetir animación</button>
+		    <label class="speed" for="speed">Velocidad
+		      <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
+		      <output id="speedOut" for="speed">1.0×</output>
+		    </label>
+		  </div>
 	</div>
 
 	<div class="delivery-cta">
@@ -58,31 +70,41 @@ const waDelivery = `${BUSINESS.whatsapp}?text=${encodeURIComponent(
 </section>
 
 <script>
-	// Lazy-init: the Three.js/GSAP chunk only downloads when the section
-	// approaches the viewport, so it never weighs down the first load.
-	const stage = document.querySelector("[data-delivery-stage]");
-	if (stage) {
+	// Lazy-init: the demo animation chunk (three + gsap + demo code) only
+	// downloads when the section approaches the viewport, so it never
+	// weighs down the first load. Pauses when off-screen / tab hidden.
+	const demoRoot = document.querySelector("[data-delivery-demo]");
+	if (demoRoot) {
+		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		let started = false;
+		let visible = false;
+		const applyPause = () => {
+			const paused = !visible || document.hidden;
+			window.__deliveryPaused = paused;
+			if (window.__tl) {
+				if (paused) window.__tl.pause();
+				else if (!reduced) window.__tl.play();
+			}
+		};
 		const io = new IntersectionObserver(
 			(entries) => {
-				if (entries.some((e) => e.isIntersecting)) {
-					io.disconnect();
-					import("./delivery-animation.js")
-						.then((m) => m.initDeliveryAnimation(stage))
-						.catch(() => {
-							/* poster stays as the fallback */
-						});
+				visible = entries.some((e) => e.isIntersecting);
+				if (visible && !started) {
+					started = true;
+					import("./delivery-animation.js").catch(() => {
+						/* stage card background stays as the fallback */
+					});
 				}
+				applyPause();
 			},
 			{ rootMargin: "400px 0px" },
 		);
-		io.observe(stage);
+		io.observe(demoRoot);
+		document.addEventListener("visibilitychange", applyPause);
 	}
 </script>
 
 <style lang="less">
-	/*-- -------------------------- -->
-	<---          Delivery          -->
-	<--- -------------------------- -*/
 	.delivery {
 		max-width: (1280/16rem);
 		margin: auto;
@@ -99,187 +121,6 @@ const waDelivery = `${BUSINESS.whatsapp}?text=${encodeURIComponent(
 
 		strong {
 			color: #f5efe6;
-		}
-	}
-
-	.delivery-stage {
-		position: relative;
-		aspect-ratio: 16 / 10;
-		border-radius: (20/16rem);
-		overflow: hidden;
-		background: linear-gradient(180deg, #0b1026 0%, #131a3a 55%, #1a1430 100%);
-		border: 1px solid #232323;
-		box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-	}
-
-	// The canvas is created by JS, so Astro's scoped styles can't reach
-	// it without :global().
-	.delivery-stage :global(canvas) {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		display: block;
-	}
-
-	.delivery-poster {
-		position: absolute;
-		inset: 0;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: (14/16rem);
-		z-index: 1;
-
-		img {
-			width: min(220px, 42%);
-			height: auto;
-		}
-
-		span {
-			font-family: var(--font-display);
-			text-transform: uppercase;
-			letter-spacing: 0.06em;
-			font-size: clamp(1.1rem, 3.4cqw, 1.7rem);
-			color: var(--secondary);
-		}
-	}
-
-	.delivery-status {
-		position: absolute;
-		left: 50%;
-		bottom: (18/16rem);
-		transform: translateY(8px);
-		z-index: 3;
-		margin: 0;
-		padding: (9/16rem) (20/16rem);
-		border-radius: 999px;
-		background: rgba(10, 10, 14, 0.82);
-		border: 2px solid var(--secondary);
-		color: #fff;
-		font-family: var(--font-display);
-		font-size: clamp(1rem, 2.8cqw, 1.45rem);
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		white-space: nowrap;
-		opacity: 0;
-		pointer-events: none;
-	}
-
-	.delivery-bubble {
-		position: absolute;
-		top: 16%;
-		right: 8%;
-		z-index: 3;
-		padding: (10/16rem) (18/16rem);
-		border-radius: (16/16rem);
-		background: #fff;
-		color: #141414;
-		font-family: var(--font-display);
-		font-size: clamp(1rem, 2.8cqw, 1.4rem);
-		letter-spacing: 0.03em;
-		opacity: 0;
-		transform: scale(0.7) rotate(-3deg);
-		pointer-events: none;
-		box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
-
-		&::after {
-			content: "";
-			position: absolute;
-			left: (26/16rem);
-			bottom: (-9/16rem);
-			border: (10/16rem) solid transparent;
-			border-top-color: #fff;
-			border-bottom: 0;
-		}
-	}
-
-	.delivery-endcard {
-		position: absolute;
-		inset: 0;
-		z-index: 4;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: (8/16rem);
-		text-align: center;
-		padding: (20/16rem);
-		background: radial-gradient(ellipse at center, rgba(10, 10, 18, 0.55), rgba(5, 5, 10, 0.92));
-		opacity: 0;
-		pointer-events: none;
-
-		img {
-			width: min(240px, 44%);
-			height: auto;
-			filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.6));
-		}
-
-		p {
-			margin: 0;
-		}
-	}
-
-	.delivery-endcard-title {
-		font-family: var(--font-display);
-		text-transform: uppercase;
-		line-height: 1em;
-		font-size: clamp(1.7rem, 5.6cqw, 3.2rem);
-
-		.w {
-			color: #fff;
-		}
-		.y {
-			color: var(--secondary);
-		}
-		.r {
-			color: var(--primary);
-		}
-	}
-
-	.delivery-endcard-meta {
-		font-weight: 800;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		font-size: clamp(0.78rem, 2cqw, 0.95rem);
-		color: #cfc8b8;
-	}
-
-	.delivery-endcard-phone {
-		font-family: var(--font-display);
-		font-size: clamp(1.05rem, 3cqw, 1.5rem);
-		color: var(--secondary);
-		letter-spacing: 0.04em;
-	}
-
-	.delivery-replay {
-		position: absolute;
-		right: (14/16rem);
-		bottom: (14/16rem);
-		z-index: 5;
-		display: inline-flex;
-		align-items: center;
-		gap: (7/16rem);
-		padding: (9/16rem) (16/16rem);
-		border-radius: 999px;
-		border: 1px solid rgba(255, 255, 255, 0.35);
-		background: rgba(10, 10, 14, 0.72);
-		color: #fff;
-		font-family: var(--font-primary);
-		font-weight: 800;
-		font-size: (14/16rem);
-		cursor: pointer;
-		transition: background-color 0.25s;
-
-		svg {
-			width: (14/16rem);
-			height: (14/16rem);
-		}
-
-		&:hover,
-		&:focus-visible {
-			background: rgba(10, 10, 14, 0.92);
 		}
 	}
 
@@ -311,19 +152,98 @@ const waDelivery = `${BUSINESS.whatsapp}?text=${encodeURIComponent(
 		color: #cfc8b8;
 		font-size: (16/16rem);
 	}
+</style>
 
-	@media only screen and (max-width: 640px) {
-		.delivery-stage {
-			aspect-ratio: 1 / 1;
-		}
-
-		.delivery-bubble {
-			right: 5%;
-		}
-
-		.delivery-status {
-			bottom: (62/16rem);
-			max-width: calc(100% - 24px);
-		}
-	}
+<!-- Demo stylesheet, verbatim declarations, selectors scoped under
+     .delivery-demo so nothing leaks into the rest of the site. Global
+     because the canvas is created by JS (Astro scoped styles can't
+     reach JS-created elements). Page-level demo rules (body, h1, .wrap,
+     .ctas, .foot) are omitted: the site section provides those. -->
+<style is:global>
+.delivery-demo .stage-card {
+    position: relative; border-radius: 26px; overflow: hidden;
+    border: 3px solid #26262c; background: #10182e;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  }
+.delivery-demo #stage { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+.delivery-demo #stage canvas { display: block; width: 100%; height: 100%; }
+.delivery-demo .bubble {
+    position: absolute; left: 57%; top: 30%; z-index: 3; pointer-events: none;
+    background: #fff; color: #141414; font-family: Impact, "Arial Narrow Bold", sans-serif;
+    font-size: clamp(17px, 3.4vw, 30px); text-transform: uppercase; letter-spacing: .02em;
+    padding: 10px 18px 8px; border-radius: 18px; border: 3px solid #141414;
+    box-shadow: 5px 5px 0 rgba(0,0,0,.45);
+    opacity: 0; transform: scale(.4) rotate(-4deg); transform-origin: 20% 100%;
+    white-space: nowrap;
+  }
+.delivery-demo .bubble::after {
+    content: ""; position: absolute; left: 26px; bottom: -14px;
+    border: 8px solid transparent; border-top: 12px solid #141414; border-left: 4px solid #141414;
+  }
+.delivery-demo #dingBubble { left: 58%; top: 17%; background: #fdcc00; }
+.delivery-demo .status {
+    position: absolute; left: 14px; bottom: 14px; z-index: 3; pointer-events: none;
+    background: rgba(10,10,14,.78); border: 2px solid rgba(255,255,255,.16);
+    color: #ffe9a8; font-weight: 800; font-size: clamp(13px, 2.2vw, 16px);
+    padding: 9px 15px; border-radius: 999px; backdrop-filter: blur(4px);
+    opacity: 0;
+  }
+.delivery-demo .fade {
+    position: absolute; inset: 0; z-index: 4; pointer-events: none;
+    background: #0b1020; opacity: 0;
+  }
+.delivery-demo .endcard {
+    position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 18px; opacity: 0;
+    background: radial-gradient(ellipse at 50% 42%, #23232e 0%, #101016 62%, #0a0a0f 100%);
+  }
+.delivery-demo .endcard .endlogo { width: min(330px, 58vw); max-height: 46%; object-fit: contain;
+    filter: drop-shadow(0 14px 28px rgba(0,0,0,.6)); }
+.delivery-demo .end-big {
+    font-family: Impact, "Arial Narrow Bold", "Franklin Gothic Medium", sans-serif;
+    text-transform: uppercase; line-height: .95; color: #ffffff;
+    font-size: clamp(30px, 6.8vw, 64px); margin-top: 10px;
+  }
+.delivery-demo .end-big .yel { color: #fdcc00; }
+.delivery-demo .end-big .red { color: #fe0500; }
+.delivery-demo .end-sub {
+    margin-top: 12px; font-family: Impact, "Arial Narrow Bold", "Franklin Gothic Medium", sans-serif;
+    font-weight: 400; color: #cfd6e4; text-transform: uppercase; letter-spacing: .09em;
+    font-size: clamp(15px, 2.8vw, 22px);
+  }
+.delivery-demo .end-wa {
+    margin-top: 14px; background: #5f9b0a; color: #fff; font-weight: 900;
+    font-size: clamp(15px, 2.8vw, 21px); padding: 11px 24px; border-radius: 999px;
+    box-shadow: 0 5px 0 #3d6605; letter-spacing: .02em;
+  }
+.delivery-demo .spark { position: absolute; color: #fdcc00; opacity: 0; pointer-events: none;
+    font-size: clamp(18px, 3.4vw, 30px); text-shadow: 0 0 14px rgba(253,204,0,.85); }
+.delivery-demo .err {
+    position: absolute; inset: auto 14px 14px 14px; z-index: 5; display: none;
+    background: #5c0d0d; color: #ffd9d9; border-radius: 14px; padding: 14px 16px;
+    font-size: 14px; font-weight: 700;
+  }
+.delivery-demo .controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px;
+    margin-top: 20px; padding: 16px 18px; border-radius: 18px;
+    background: #15151a; border: 2px solid #26262c;
+  }
+.delivery-demo .controls button {
+    min-height: 48px; padding: 11px 22px; border: 0; border-radius: 999px; cursor: pointer;
+    background: #fe0500; color: #fff; font-family: Impact, "Arial Narrow Bold", sans-serif;
+    font-size: 17px; letter-spacing: .05em; text-transform: uppercase;
+    box-shadow: 0 5px 0 #8f0300;
+  }
+.delivery-demo .controls button:active { transform: translateY(3px); box-shadow: 0 2px 0 #8f0300; }
+.delivery-demo .speed { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 15px; }
+.delivery-demo .speed output { color: #fdcc00; min-width: 44px; font-variant-numeric: tabular-nums; }
+.delivery-demo input[type="range"] { width: min(200px, 42vw); accent-color: #fdcc00; min-height: 36px; cursor: pointer; }
+@media (max-width: 640px) {
+  .delivery-demo #stage { aspect-ratio: 4 / 5; max-height: 78vh; }
+  .delivery-demo .bubble { left: 44%; top: 26%; }
+  .delivery-demo #dingBubble { left: 47%; top: 15%; }
+  .delivery-demo .controls button { flex: 1 1 100%; }
+  .delivery-demo .speed { flex: 1 1 100%; justify-content: space-between; }
+}
 </style>
